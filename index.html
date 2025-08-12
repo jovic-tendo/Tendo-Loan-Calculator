@@ -1,0 +1,247 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Tendo Loan Interest Calculator</title>
+<style>
+  :root{
+    --purple:#6A1B9A;
+    --blue:#1976D2;
+    --light-blue:#E3F2FD;
+    --gray:#F5F5F5;
+    --text:#212121;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    background:var(--gray);
+    font-family: 'Inter', Arial, Helvetica, sans-serif;
+    color:var(--text);
+    padding:24px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    min-height:100vh;
+  }
+  .card{
+    width:100%;
+    max-width:860px;
+    background:#fff;
+    border-radius:18px;
+    box-shadow:0 12px 30px rgba(0,0,0,0.08);
+    padding:28px;
+    border:1px solid #e0e0e0;
+  }
+  .header{
+    display:flex;
+    align-items:center;
+    gap:14px;
+    margin-bottom:10px;
+  }
+  .header img{
+    height:40px;
+  }
+  h1{
+    font-size:22px;
+    margin:0;
+    color:var(--purple);
+    letter-spacing:.2px;
+  }
+  p.sub{
+    margin:6px 0 18px 0;
+    color:#616161;
+    font-size:13px;
+  }
+  .inputs{
+    display:grid;
+    grid-template-columns: 1fr;
+    gap:16px;
+    margin-bottom:16px;
+  }
+  @media(min-width:720px){
+    .inputs{grid-template-columns: 1fr 1fr;}
+  }
+  .field{
+    background:var(--gray);
+    border:1px solid #e0e0e0;
+    border-radius:12px;
+    padding:14px;
+  }
+  .field label{
+    display:block;
+    font-size:12px;
+    color:#757575;
+    margin-bottom:8px;
+  }
+  .field input[type="number"]{
+    width:100%;
+    padding:12px;
+    border-radius:10px;
+    border:1px solid #e0e0e0;
+    outline:none;
+    font-size:16px;
+  }
+  .quick{
+    display:flex;flex-wrap:wrap;gap:8px;margin-top:10px
+  }
+  .chip{
+    padding:8px 12px;border:1px solid #e0e0e0;border-radius:999px;background:#fff;cursor:pointer;
+    font-size:12px;color:#424242
+  }
+  .chip:hover{background:#eeeeee}
+  .rates{
+    background:#fff;
+    border:1px solid #e0e0e0;
+    border-radius:12px;
+    padding:14px;
+  }
+  .rates h3{margin:0 0 8px 0;font-size:14px;color:#424242}
+  .rate-grid{
+    display:flex;flex-wrap:wrap;gap:8px
+  }
+  .rate{
+    padding:10px 12px;border:1px solid #e0e0e0;border-radius:10px;background:var(--gray);
+    cursor:pointer;font-size:12px;color:#212121
+  }
+  .rate.active{background:var(--light-blue); border-color:var(--blue); color:var(--blue); font-weight:600}
+  .table-wrap{
+    margin-top:16px;
+    background:#fff;border:1px solid #e0e0e0;border-radius:14px;overflow:hidden
+  }
+  table{width:100%;border-collapse:collapse}
+  thead th{
+    background:var(--purple);
+    color:#fff;
+    font-weight:600;
+    font-size:13px;
+    padding:12px;
+    text-align:center;
+  }
+  tbody td{
+    border-top:1px solid #eeeeee;
+    padding:12px;
+    font-size:14px;
+    text-align:center;
+  }
+  tbody tr:nth-child(even){background:#fafafa}
+  .footer{
+    margin-top:16px;
+    display:flex; gap:12px; align-items:flex-start; flex-wrap:wrap
+  }
+  .trust{
+    background:var(--light-blue);
+    color:var(--blue);
+    border:1px dashed var(--blue);
+    padding:10px 12px;border-radius:12px;font-size:13px
+  }
+  .disclaimer{font-size:12px;color:#757575}
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="header">
+      <img src="https://static.tendopay.dev/marketing2024/logo.png" alt="Tendo Logo" />
+      <h1>Loan Interest Calculator</h1>
+    </div>
+    <p class="sub">Type an amount in PHP and see interest and total repayment across rates. <b>No hidden fees.</b> Everything is transparent and easy to understand.</p>
+
+    <div class="inputs">
+      <div class="field">
+        <label for="amount">Loan Amount (PHP)</label>
+        <input type="number" id="amount" min="500" step="500" value="10000" />
+        <div class="quick">
+          <button class="chip" data-val="5000">₱5,000</button>
+          <button class="chip" data-val="10000">₱10,000</button>
+          <button class="chip" data-val="20000">₱20,000</button>
+          <button class="chip" data-val="50000">₱50,000</button>
+        </div>
+      </div>
+      <div class="rates">
+        <h3>Select Interest Rate (optional)</h3>
+        <div class="rate-grid" id="rateGrid"></div>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Interest Rate</th>
+            <th>Interest Amount</th>
+            <th>Total Repayment</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+
+    <div class="footer">
+      <div class="trust">✅ No fees. No surprises. Transparent pricing.</div>
+      <div class="disclaimer">For illustration only. Actual offers subject to eligibility and company program settings.</div>
+    </div>
+  </div>
+
+<script>
+  const rates = [0.5, 1, 1.5, 2, 2.5, 3, 3.5];
+  const amountEl = document.getElementById('amount');
+  const rowsEl = document.getElementById('rows');
+  const rateGrid = document.getElementById('rateGrid');
+  let selectedRate = null;
+
+  function formatPHP(n){
+    return '₱' + Number(n).toLocaleString('en-PH', {minimumFractionDigits:2, maximumFractionDigits:2});
+  }
+
+  function renderRows(){
+    const amt = parseFloat(amountEl.value || 0);
+    let html = '';
+    const list = selectedRate ? [selectedRate] : rates;
+    list.forEach(r => {
+      const interest = amt * (r/100);
+      const total = amt + interest;
+      html += `<tr>
+        <td>${r.toFixed(1)}%</td>
+        <td>${formatPHP(interest)}</td>
+        <td>${formatPHP(total)}</td>
+      </tr>`
+    });
+    rowsEl.innerHTML = html;
+  }
+
+  function renderRateChips(){
+    rateGrid.innerHTML = rates.map(r => `
+      <button class="rate" data-rate="${r}">${r}%</button>
+    `).join('');
+    rateGrid.querySelectorAll('.rate').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const r = parseFloat(btn.dataset.rate);
+        selectedRate = (selectedRate === r) ? null : r;
+        rateGrid.querySelectorAll('.rate').forEach(b => b.classList.remove('active'));
+        if (selectedRate !== null){
+          btn.classList.add('active');
+        }
+        renderRows();
+      });
+    });
+  }
+
+  document.querySelectorAll('.chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      amountEl.value = chip.dataset.val;
+      selectedRate = null;
+      rateGrid.querySelectorAll('.rate').forEach(b => b.classList.remove('active'));
+      renderRows();
+    });
+  });
+
+  amountEl.addEventListener('input', () => {
+    renderRows();
+  });
+
+  renderRateChips();
+  renderRows();
+</script>
+</body>
+</html>
